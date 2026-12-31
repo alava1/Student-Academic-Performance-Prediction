@@ -52,3 +52,27 @@ contains records from two Portuguese schools, not Nigerian schools.
 Predictions are advisory and must not be used as the sole basis for
 high-stakes educational decisions. Local validation and appropriate
 authorisation are required before any real-world use.
+
+
+## At Risk-focused experiment
+Run the separate training-only experiment with:
+
+```bash
+python -m src.risk_analysis
+```
+
+This experiment compares the same model families and tuning grids using
+stratified cross-validation on the training partition only. For each model,
+it selects the configuration with the highest mean At Risk recall, subject
+to a predeclared mean At Risk precision floor of 0.25; macro-F1 and balanced
+accuracy break ties. If no candidate reaches that precision floor, the
+highest-recall candidate is still reported but explicitly marked as not
+meeting the constraint. The output is
+`results/risk_sensitive_cv_comparison.csv`.
+
+This is a diagnostic comparison, not a replacement for the primary model
+selection rule and not a new test-set result. Neither previously inspected
+holdout is reused. Because the At Risk class is small, fold-level estimates
+may be unstable. The precision floor is an experimental trade-off, not a
+validated educational policy threshold. A separate, untouched dataset from
+local schools is required for external validation.
