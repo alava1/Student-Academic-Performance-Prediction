@@ -33,6 +33,8 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Train and evaluate classifiers
         run: python -m src.train_model
+      - name: Run At Risk-focused cross-validation analysis
+        run: python -m src.risk_analysis
       - name: Upload experiment outputs
         if: always()
         uses: actions/upload-artifact@v4
@@ -42,5 +44,6 @@ jobs:
             results/model_comparison.csv
             results/test_metrics.json
             results/confusion_matrix.csv
+            results/risk_sensitive_cv_comparison.csv
             models/best_model.joblib
           if-no-files-found: warn
