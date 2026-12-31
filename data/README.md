@@ -11,8 +11,6 @@
 - Provenance: This repository copy is a mirror of the Mathematics CSV distributed with the UCI dataset. Cite UCI and the original creator in any academic use.
 
 ## Initial audit
-The downloaded Mathematics file was inspected before modelling.
-
 | Check | Finding |
 |---|---:|
 | Student records | 395 |
@@ -22,10 +20,9 @@ The downloaded Mathematics file was inspected before modelling.
 | G1 observed range | 3–19 |
 | G3 observed range | 0–20 |
 
-The file contains the three period grades G1, G2 and G3. G1 is the first-period grade and G3 is the final grade. G2 is excluded from model inputs because it is not available at the chosen prediction point (after the first examination).
+The file contains G1 (first-period), G2 (second-period) and G3 (final) grades. G2 is excluded from model inputs because it is not available at the chosen prediction point.
 
-### Observed G3 grade frequencies
-
+## Observed G3 grade frequencies
 | G3 | Records | G3 | Records |
 |---:|---:|---:|---:|
 | 0 | 38 | 11 | 47 |
@@ -38,13 +35,22 @@ The file contains the three period grades G1, G2 and G3. G1 is the first-period 
 | 10 | 56 | 18 | 12 |
 | 19 | 5 | 20 | 1 |
 
-Grade values 1–3 do not occur in this file. These frequencies are descriptive dataset facts, not model results.
+## Project-defined performance categories
+The five operational categories and their rationale are documented in `docs/grade_category_scheme.md`.
+
+| Category | G3 range | Records |
+|---|---:|---:|
+| At Risk | 0–4 | 39 |
+| Poor | 5–9 | 91 |
+| Average | 10–12 | 134 |
+| Good | 13–15 | 91 |
+| Excellent | 16–20 | 40 |
+| **Total** | | **395** |
+
+The 0–4 versus 5–9 distinction is a project convention, not an official UCI grade classification. The pass threshold at 10/20 reflects the grading context described with the dataset; the five-band scheme is study-specific. These counts are observed target frequencies, not model results.
 
 ## Important limitations
 The records come from two Portuguese secondary schools and should not be treated as representative of Nigerian secondary-school students. The dataset is suitable for an academic prototype and methodological demonstration; deployment in a Nigerian school would require locally collected, appropriately authorised data and local validation.
-
-## Category mapping status
-The intended user-facing labels are Excellent, Good, Average, Poor and At Risk. **No numerical boundaries have been assigned yet.** Boundaries must be justified against an appropriate grading standard and checked against the observed class counts before model training. Do not infer or claim that these categories already exist in the original dataset.
 
 ## Attribution
 Cortez, P. (2008). *Student Performance* [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5TG7T. Licensed under CC BY 4.0.

@@ -12,19 +12,29 @@ To design and implement a web-based machine-learning system that predicts second
 - **Dataset:** UCI Student Performance dataset, Mathematics file (`student-mat.csv`).
 - **Prediction point:** After the first-period examination.
 - **Eligible inputs:** G1 (first-period grade) and other student indicators genuinely available at that point.
-- **Target:** G3 (final-period/final grade), mapped to performance categories only after the category scheme has been justified.
-- **Excluded input:** G2 (second-period grade), because it is unavailable at the selected prediction point and would cause temporal leakage.
-- **Intended labels:** Excellent, Good, Average, Poor and At Risk. Numerical boundaries remain undecided pending a documented grading rule and class-frequency assessment.
+- **Target:** G3 (final-period/final grade), mapped to the five project-defined categories below.
+- **Excluded inputs:** G2 (second-period grade), because it is unavailable at the selected prediction point and would cause temporal leakage; G3 is the target and must never be a predictor.
 
-## Dataset audit completed
-The Mathematics file contains 395 records and 33 columns, with no missing cells and no exact duplicate rows in the audited copy. G1 ranges from 3 to 19; G3 ranges from 0 to 20. The observed G3 frequency distribution is documented in `data/README.md`.
+## Five-category target scheme
+| G3 score | Category |
+|---:|---|
+| 0–4 | At Risk |
+| 5–9 | Poor |
+| 10–12 | Average |
+| 13–15 | Good |
+| 16–20 | Excellent |
+
+These are project-defined operational bands, not official UCI labels. The threshold of 10/20 marks the pass-level boundary in the dataset's Portuguese grading context; the finer divisions are a transparent study-specific convention. The 0–4 "At Risk" threshold is not an externally validated risk threshold. Full rationale and observed category counts are in `docs/grade_category_scheme.md`.
+
+## Dataset audit
+The Mathematics file contains 395 records and 33 columns, with no missing cells and no exact duplicate rows in the audited copy. G1 ranges from 3 to 19; G3 ranges from 0 to 20. Category counts: At Risk 39; Poor 91; Average 134; Good 91; Excellent 40.
 
 The data come from two Portuguese secondary schools. Results on this historical dataset do not establish generalisation to Nigerian schools; local validation would be needed before practical deployment. Dataset provenance and licence are documented in `data/README.md`.
 
 ## Objectives
 1. Review literature on student academic performance prediction and educational data mining.
 2. Audit the UCI Mathematics dataset, codebook, grade distribution and licence.
-3. Define and justify the final grade categories.
+3. Apply and document the agreed grade-category mapping.
 4. Explore and prepare the data using reproducible preprocessing.
 5. Train and compare suitable supervised machine-learning classifiers.
 6. Evaluate models on held-out data using appropriate metrics.
@@ -34,13 +44,14 @@ The data come from two Portuguese secondary schools. Results on this historical 
 
 ## Methodology
 1. Preserve the original dataset and source attribution.
-2. Check row/column counts, data types, duplicates, missing values and target distribution.
-3. Define grade-category boundaries before model fitting; document the rule and class counts.
-4. Split data into training and test sets, using stratification where appropriate.
-5. Fit all preprocessing steps on training data only.
-6. Compare a baseline with Decision Tree, Random Forest, Logistic Regression, Support Vector Machine and K-Nearest Neighbors where suitable.
-7. Evaluate with macro F1, balanced accuracy, per-class precision/recall, confusion matrix and accuracy. Report actual results only.
-8. Integrate the selected model only after evaluation and testing.
+2. Validate data types, duplicates, missing values and target distribution.
+3. Create the categorical target from G3 using the documented mapping.
+4. Exclude G2 and G3 from predictors; use only information available at the prediction point.
+5. Split data into training and test sets, using stratification where appropriate.
+6. Fit all preprocessing steps on training data only.
+7. Compare a baseline with Decision Tree, Random Forest, Logistic Regression, Support Vector Machine and K-Nearest Neighbors where suitable.
+8. Evaluate with macro F1, balanced accuracy, per-class precision/recall, confusion matrix and accuracy. Report actual results only.
+9. Integrate the selected model only after evaluation and testing.
 
 ## Research safeguards
 - No fabricated experimental results.
@@ -51,6 +62,5 @@ The data come from two Portuguese secondary schools. Results on this historical 
 - Document dataset provenance, limitations and need for local validation.
 
 ## Remaining decisions
-1. Approve the five category boundaries and justify them with a grading standard.
-2. Confirm the required institutional project format and chapter structure.
-3. Confirm any supervisor-required features or evaluation constraints.
+1. Confirm the required institutional project format and chapter structure.
+2. Confirm any supervisor-required features or evaluation constraints.
