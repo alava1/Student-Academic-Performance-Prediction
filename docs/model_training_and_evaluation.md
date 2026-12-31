@@ -1,26 +1,39 @@
 # Model Training and Evaluation
 
-## Algorithms
-The experiment compares five classifiers:
-- Decision Tree
-- Random Forest (300 trees)
-- Logistic Regression
-- Support Vector Machine (RBF kernel)
-- K-Nearest Neighbors (5 neighbours)
-
-A DummyClassifier majority-class baseline is also included. Class weighting is used for Decision Tree, Random Forest, Logistic Regression and SVM to help address uneven class frequencies. KNN is retained as an unweighted reference model.
+## Algorithms and tuning
+The experiment compares Support Vector Machine (RBF), Random Forest, Logistic
+Regression, Decision Tree and K-Nearest Neighbors. Each model has a small,
+predefined hyperparameter grid. For the four models supporting class weights,
+the search compares scikit-learn's balanced weighting with a documented
+risk-emphasis alternative that assigns the At Risk category twice the base
+weight. This is an experiment, not a guarantee of better risk detection.
 
 ## Experimental protocol
-1. Use the fixed, stratified 80/20 train/test split (random state 42).
-2. Compare candidates using stratified cross-validation on the training partition only (up to five folds, reduced only if a class has too few training examples).
-3. Select the candidate with the highest mean cross-validation macro-F1; balanced accuracy breaks ties.
-4. Refit that candidate on the complete training partition.
-5. Evaluate the selected model once on the held-out test partition.
+1. Use a stratified 80/20 split with random state 2027.
+2. Tune each candidate using stratified cross-validation on the training
+   partition only (up to five folds).
+3. Select the candidate with the highest mean CV macro-F1; balanced accuracy
+   is reported as a secondary measure.
+4. Refit the selected search configuration on the complete training partition.
+5. Evaluate once on the new held-out partition.
 
-The held-out test set is not used to select the winning model. Each estimator is wrapped in a scikit-learn Pipeline so the scaler and one-hot encoder are fitted independently within each cross-validation training fold.
+The original seed-42 holdout was inspected in the first experiment. The
+seed-2027 holdout is a fresh confirmation partition, but the overall work
+remains exploratory because the dataset is small and repeated development
+iterations have occurred. A truly independent school dataset is needed for
+strong external validation. Do not claim that this result establishes
+deployment readiness.
+
+All learned preprocessing remains inside the scikit-learn Pipeline and is
+fitted within each CV training fold. G2 and G3 are excluded as predictors;
+absences is excluded because its timing may extend beyond the prediction point.
 
 ## Metrics
-Report accuracy, balanced accuracy, macro-F1, per-class precision/recall/F1 and a confusion matrix. Macro-F1 and balanced accuracy are important because the five target categories are not equally represented.
+Report accuracy, balanced accuracy, macro-F1, per-class precision/recall/F1
+and a confusion matrix. Macro-F1 and balanced accuracy are important because
+the five project-defined target categories are not equally represented.
+Pay particular attention to recall for At Risk students; overall accuracy
+alone is insufficient.
 
 ## Run
 ```bash
@@ -34,7 +47,8 @@ python -m src.train_model
 - `results/test_metrics.json`
 - `results/confusion_matrix.csv`
 
-These generated files are ignored by Git by default. Run the experiment in the project environment before reporting any performance figures. The repository implementation itself does not imply that training has been run or that a model has achieved a particular score.
-
-## Feature availability
-G2 and G3 are excluded because they are not valid predictors at the prediction point. `absences` is also excluded because the source field may represent an accumulated count that includes absences after the first examination. Other background and survey fields are provisionally treated as available; the report should verify their collection timing and document this assumption. The source data are from two Portuguese schools, so Nigerian deployment would require local data and validation.
+These outputs are uploaded as a GitHub Actions artifact. The UCI dataset
+contains records from two Portuguese schools, not Nigerian schools.
+Predictions are advisory and must not be used as the sole basis for
+high-stakes educational decisions. Local validation and appropriate
+authorisation are required before any real-world use.

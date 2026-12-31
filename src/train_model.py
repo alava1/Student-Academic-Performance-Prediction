@@ -1,25 +1,24 @@
-"""Compare classifiers using training-only cross-validation and a held-out test set.
+"""Tune classifiers with training-only CV and evaluate on a fresh holdout.
 
 Run from the repository root:
     python -m src.train_model
 
-The held-out test set is evaluated only after CV selects the candidate with
-the highest mean macro-F1. Generated models and reports remain local (ignored
-by Git) unless deliberately published later.
+The earlier seed-42 holdout was inspected during the first experiment. This
+revision uses seed 2027 for a new confirmation holdout. It is still one small,
+single-dataset evaluation and should be treated as provisional.
 """
 import json
 from pathlib import Path
 
 import joblib
 import pandas as pd
-from sklearn.dummy import DummyClassifier
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score, balanced_accuracy_score, classification_report,
     confusion_matrix, f1_score
 )
-from sklearn.model_selection import StratifiedKFold, cross_validate
+from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.svm import SVC
@@ -30,82 +29,101 @@ from src.preprocessing import CATEGORY_ORDER, PROJECT_ROOT, prepare_data
 MODEL_DIR = PROJECT_ROOT / "models"
 RESULTS_DIR = PROJECT_ROOT / "results"
 RANDOM_STATE = 42
+HOLDOUT_RANDOM_STATE = 2027
 
 
-def build_estimators():
-    """Return the five requested classifiers and a simple majority baseline."""
+def build_search_spaces():
+    """Return modest, documented grids including risk-sensitive class weights."""
+    risk_emphasis = {label: (2.0 if label == "At Risk" else 1.0)
+                     for label in CATEGORY_ORDER}
     return {
-        "Decision Tree": DecisionTreeClassifier(
-            random_state=RANDOM_STATE, class_weight="balanced"
+        "Support Vector Machine": (
+            SVC(kernel="rbf", random_state=RANDOM_STATE),
+            [
+                {"classifier__C": [0.1, 1, 10, 30],
+                 "classifier__gamma": ["scale", 0.01, 0.1],
+                 "classifier__class_weight": ["balanced", risk_emphasis]}
+            ],
         ),
-        "Random Forest": RandomForestClassifier(
-            n_estimators=300, random_state=RANDOM_STATE,
-            class_weight="balanced", n_jobs=-1
+        "Random Forest": (
+            RandomForestClassifier(
+                n_estimators=300, random_state=RANDOM_STATE, n_jobs=-1
+            ),
+            [
+                {"classifier__max_depth": [None, 8],
+                 "classifier__min_samples_leaf": [1, 3],
+                 "classifier__max_features": ["sqrt", 0.7],
+                 "classifier__class_weight": ["balanced", risk_emphasis]}
+            ],
         ),
-        "Logistic Regression": LogisticRegression(
-            max_iter=3000, class_weight="balanced", random_state=RANDOM_STATE
+        "Logistic Regression": (
+            LogisticRegression(max_iter=4000, random_state=RANDOM_STATE),
+            [
+                {"classifier__C": [0.1, 1, 10, 30],
+                 "classifier__class_weight": ["balanced", risk_emphasis]}
+            ],
         ),
-        "Support Vector Machine": SVC(
-            kernel="rbf", class_weight="balanced", random_state=RANDOM_STATE
+        "Decision Tree": (
+            DecisionTreeClassifier(random_state=RANDOM_STATE),
+            [
+                {"classifier__max_depth": [None, 5, 10],
+                 "classifier__min_samples_leaf": [1, 3, 5],
+                 "classifier__class_weight": ["balanced", risk_emphasis]}
+            ],
         ),
-        "K-Nearest Neighbors": KNeighborsClassifier(n_neighbors=5),
-        "Dummy Majority Baseline": DummyClassifier(strategy="most_frequent"),
+        "K-Nearest Neighbors": (
+            KNeighborsClassifier(),
+            [
+                {"classifier__n_neighbors": [5, 9, 15],
+                 "classifier__weights": ["uniform", "distance"]}
+            ],
+        ),
     }
 
 
 def build_pipeline(preprocessor, estimator):
-    """Keep all learned transformations inside the estimator pipeline."""
-    return Pipeline([
-        ("preprocessor", preprocessor),
-        ("classifier", estimator),
-    ])
+    return Pipeline([("preprocessor", preprocessor), ("classifier", estimator)])
 
 
 def train_and_evaluate():
-    prepared = prepare_data()
+    prepared = prepare_data(random_state=HOLDOUT_RANDOM_STATE)
     X_train, X_test = prepared["X_train"], prepared["X_test"]
     y_train, y_test = prepared["y_train"], prepared["y_test"]
     labels = CATEGORY_ORDER
 
-    class_counts = y_train.value_counts()
-    min_class_count = int(class_counts.min())
+    min_class_count = int(y_train.value_counts().min())
     folds = min(5, min_class_count)
     if folds < 2:
         raise ValueError("Not enough training examples per class for stratified CV.")
-
     cv = StratifiedKFold(n_splits=folds, shuffle=True, random_state=RANDOM_STATE)
     scoring = {"macro_f1": "f1_macro", "balanced_accuracy": "balanced_accuracy"}
-    comparison_rows = []
-    fitted_candidates = {}
 
-    for name, estimator in build_estimators().items():
-        pipeline = build_pipeline(prepared["preprocessor"], estimator)
-        cv_result = cross_validate(
-            pipeline, X_train, y_train, cv=cv, scoring=scoring,
-            n_jobs=-1, error_score="raise", return_train_score=False
+    rows = []
+    searches = {}
+    for name, (estimator, grids) in build_search_spaces().items():
+        search = GridSearchCV(
+            build_pipeline(prepared["preprocessor"], estimator),
+            param_grid=grids, scoring=scoring, refit="macro_f1",
+            cv=cv, n_jobs=-1, error_score="raise", return_train_score=False
         )
-        fitted_candidates[name] = pipeline
-        comparison_rows.append({
+        search.fit(X_train, y_train)
+        searches[name] = search
+        idx = search.best_index_
+        rows.append({
             "model": name,
-            "cv_macro_f1_mean": float(cv_result["test_macro_f1"].mean()),
-            "cv_macro_f1_std": float(cv_result["test_macro_f1"].std()),
+            "cv_macro_f1_mean": float(search.cv_results_["mean_test_macro_f1"][idx]),
+            "cv_macro_f1_std": float(search.cv_results_["std_test_macro_f1"][idx]),
             "cv_balanced_accuracy_mean": float(
-                cv_result["test_balanced_accuracy"].mean()
+                search.cv_results_["mean_test_balanced_accuracy"][idx]
             ),
-            "cv_balanced_accuracy_std": float(
-                cv_result["test_balanced_accuracy"].std()
-            ),
+            "best_parameters": json.dumps(search.best_params_, sort_keys=True),
         })
 
-    comparison = pd.DataFrame(comparison_rows).sort_values(
-        ["cv_macro_f1_mean", "cv_balanced_accuracy_mean"],
-        ascending=False
+    comparison = pd.DataFrame(rows).sort_values(
+        ["cv_macro_f1_mean", "cv_balanced_accuracy_mean"], ascending=False
     ).reset_index(drop=True)
-
-    # Select by training-only cross-validation, not by held-out test performance.
     selected_name = comparison.iloc[0]["model"]
-    selected_model = fitted_candidates[selected_name]
-    selected_model.fit(X_train, y_train)
+    selected_model = searches[selected_name].best_estimator_
     predictions = selected_model.predict(X_test)
 
     report = classification_report(
@@ -113,16 +131,24 @@ def train_and_evaluate():
     )
     test_metrics = {
         "selected_model": selected_name,
-        "selection_rule": "Highest mean stratified-CV macro F1 on training data",
+        "selection_rule": "Highest tuned stratified-CV macro F1 on training data",
         "test_samples": int(len(y_test)),
         "accuracy": float(accuracy_score(y_test, predictions)),
         "balanced_accuracy": float(balanced_accuracy_score(y_test, predictions)),
-        "macro_f1": float(f1_score(y_test, predictions, labels=labels,
-                                   average="macro", zero_division=0)),
+        "macro_f1": float(f1_score(
+            y_test, predictions, labels=labels, average="macro", zero_division=0
+        )),
         "classification_report": report,
         "class_order": labels,
-        "random_state": RANDOM_STATE,
+        "holdout_random_state": HOLDOUT_RANDOM_STATE,
+        "cv_random_state": RANDOM_STATE,
         "cv_folds": folds,
+        "best_parameters": searches[selected_name].best_params_,
+        "evaluation_note": (
+            "Fresh seed-2027 holdout. The earlier seed-42 holdout was inspected "
+            "during initial development; this new result is provisional and "
+            "requires independent external validation."
+        ),
     }
     matrix = confusion_matrix(y_test, predictions, labels=labels)
     confusion = pd.DataFrame(
@@ -139,19 +165,17 @@ def train_and_evaluate():
     with (RESULTS_DIR / "test_metrics.json").open("w", encoding="utf-8") as file:
         json.dump(test_metrics, file, indent=2)
 
-    print("\nCross-validation comparison (training data only):")
+    print("\nTuned cross-validation comparison (training data only):")
     print(comparison.to_string(index=False))
-    print(f"\nSelected model by CV macro-F1: {selected_name}")
-    print("\nHeld-out test metrics (one final evaluation):")
+    print(f"\nSelected model: {selected_name}")
+    print("\nFresh held-out test metrics:")
     print(f"Accuracy:          {test_metrics['accuracy']:.3f}")
     print(f"Balanced accuracy: {test_metrics['balanced_accuracy']:.3f}")
-    print(f"Macro F1:          {test_metrics['macro_f1']:.3f}")
+    print(f"Macro F1:           {test_metrics['macro_f1']:.3f}")
     print("\nPer-class test report:")
     print(classification_report(
         y_test, predictions, labels=labels, zero_division=0
     ))
-    print("\nSaved model locally to models/best_model.joblib")
-    print("Saved comparison and test reports locally under results/")
     return comparison, test_metrics
 
 
