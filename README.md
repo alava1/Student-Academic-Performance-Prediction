@@ -7,70 +7,47 @@ A web-based academic project that uses machine learning to estimate secondary-sc
 - **Subject:** Mathematics.
 - **Prediction point:** After the first-period examination.
 - **Input grade:** G1 (first-period Mathematics grade), together with other eligible student indicators.
-- **Outcome:** G3 (final Mathematics grade), converted into an academic performance category after the grade bands have been justified and documented.
-- **G2:** Excluded from model inputs because it is recorded after the chosen prediction point.
-- **Dataset:** UCI Student Performance dataset, Mathematics file (`student-mat.csv`). The dataset describes students from two Portuguese secondary schools; it is a research dataset, not a representative sample of Nigerian schools.
+- **Outcome:** G3 (final Mathematics grade), converted into one of five project-defined performance categories.
+- **Excluded grades:** G2 is excluded because it is recorded after the chosen prediction point; G3 is the target and is never a predictor.
+- **Dataset:** UCI Student Performance dataset, Mathematics file (`student-mat.csv`). It contains 395 records from two Portuguese secondary schools and is not representative of Nigerian schools.
 
-The intended display categories are Excellent, Good, Average, Poor and At Risk. Their numerical boundaries are **not yet fixed**. We will inspect the grade distribution and document a defensible grading rule before training. We will not invent thresholds or assume that all five categories are sufficiently represented.
+## Performance categories
 
-## Dataset source
-Cortez, P. (2008). *Student Performance* [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5TG7T. Licensed under CC BY 4.0. See the [official UCI dataset page](https://archive.ics.uci.edu/dataset/320/student).
+| G3 score | Category |
+|---:|---|
+| 0–4 | At Risk |
+| 5–9 | Poor |
+| 10–12 | Average |
+| 13–15 | Good |
+| 16–20 | Excellent |
 
-## Proposed technology
-- Python
-- Flask
-- Scikit-learn
-- Pandas and NumPy
+These are study-specific operational categories, not official UCI labels. See `docs/grade_category_scheme.md` for rationale and observed class counts.
+
+## Technology
+- Python, Flask
+- Scikit-learn, Pandas, NumPy
 - SQLite
-- HTML, CSS and Bootstrap
+- HTML, CSS, Bootstrap
 - Matplotlib
 
-## Planned capabilities
-1. Secure administrator access.
-2. Student record management.
-3. Academic data entry and validation.
-4. Model training and evaluation using the documented dataset.
-5. Performance-category prediction with clear limitations.
-6. Summary reports and visualisations.
-
 ## Project status
-**Initial scaffold created; project scope selected.** The dataset must still be downloaded, audited and explored. No model has been trained and no prediction performance is claimed.
-
-## Repository structure
-```
-app.py
-config.py
-requirements.txt
-data/
-  README.md
-docs/
-  project_plan.md
-models/
-  README.md
-src/
-  __init__.py
-  database.py
-  preprocessing.py
-  train_model.py
-  predict.py
-templates/
-  index.html
-static/
-  css/style.css
-```
+The repository contains the dataset, category definition and a leakage-aware preprocessing pipeline. Model training and evaluation are the next implementation stage. No model performance is claimed yet.
 
 ## Setup
-1. Create and activate a virtual environment.
+1. Create and activate a Python virtual environment.
 2. Install dependencies: `pip install -r requirements.txt`
-3. Run the application: `python app.py`
-4. Open the local address printed in the terminal.
+3. Prepare the data: `python -m src.preprocessing`
+4. Run the application: `python app.py`
 
-The initial application is a scaffold. Model training and live predictions will be enabled after the dataset audit and target-category definition.
+The preprocessing command validates the CSV, creates the target labels, performs a reproducible stratified 80/20 split and configures transformations. It does not fit preprocessing or train a model.
 
 ## Research integrity
-- Do not use synthetic or illustrative records as real research evidence.
-- Split data before fitting preprocessing steps.
-- Exclude variables that would only be known after the prediction point (notably G2).
-- Report actual metrics from reproducible experiments.
-- Protect student data and use anonymised records where possible.
-- Treat predictions as decision support, not definitive labels.
+- Fit preprocessing only on training data, inside each model pipeline.
+- Exclude G2 and G3 from predictors to prevent temporal/target leakage.
+- Verify that every other predictor would genuinely be available at the prediction point.
+- Report actual metrics from reproducible experiments only.
+- Protect student data and use anonymised records.
+- Treat predictions as decision support, not definitive labels or the sole basis for high-stakes decisions.
+
+## Dataset attribution
+Cortez, P. (2008). *Student Performance* [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5TG7T. Licensed under CC BY 4.0.

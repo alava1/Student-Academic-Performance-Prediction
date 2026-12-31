@@ -6,48 +6,49 @@ Student Academic Performance Prediction System Using Machine Learning
 ## Aim
 To design and implement a web-based machine-learning system that predicts secondary-school students' final Mathematics performance after their first-period examination, supporting timely academic intervention.
 
-## Agreed scope and prediction design
+## Agreed scope
 - **Population:** Secondary-school students.
 - **Subject:** Mathematics.
-- **Dataset:** Mathematics records (`student-mat.csv`) from the UCI Student Performance dataset.
+- **Dataset:** UCI Student Performance Mathematics file (`student-mat.csv`).
 - **Prediction point:** After the first-period examination.
-- **Eligible inputs:** G1 (first-period grade) and other student indicators that would genuinely be available at that point.
-- **Target:** G3 (final-period/final grade), initially retained as a numeric outcome and then mapped to documented performance categories for classification.
-- **Excluded input:** G2 (second-period grade), because it is unavailable at the selected prediction point and would cause temporal leakage.
-- **Intended categories:** Excellent, Good, Average, Poor and At Risk. Numerical boundaries will be set only after inspecting the dataset's grade distribution and checking a defensible grading scale. If the five-way grouping produces unsupported or very sparse classes, the categories must be revised and the reason documented.
+- **Predictors:** G1 and other indicators that are genuinely available at that point.
+- **Target:** G3 mapped to five project-defined performance categories.
+- **Excluded predictors:** G2 (not yet available at prediction time) and G3 (the target).
 
-The UCI data were collected from two Portuguese secondary schools. The project must state this limitation clearly: results on this historical dataset do not establish that the model will generalise to Nigerian schools. Local validation would be required before practical deployment.
+## Category scheme
+| G3 score | Category |
+|---:|---|
+| 0–4 | At Risk |
+| 5–9 | Poor |
+| 10–12 | Average |
+| 13–15 | Good |
+| 16–20 | Excellent |
 
-## Objectives
-1. Review literature on student academic performance prediction and educational data mining.
-2. Audit the UCI Mathematics dataset, its codebook, grade distribution and licensing.
-3. Define and justify the final grade categories.
-4. Explore and prepare the data using reproducible preprocessing.
-5. Train and compare suitable supervised machine-learning classifiers.
-6. Evaluate models on held-out data using appropriate metrics.
-7. Integrate the selected, evaluated model into a Flask application.
-8. Implement student-record management, predictions and reports.
-9. Test the application and document limitations, privacy and responsible use.
+These are study-specific operational bands, not official UCI labels. The category rationale and target counts are documented in `docs/grade_category_scheme.md`.
 
-## Methodology
-1. Download and preserve the original dataset and source citation.
-2. Check row/column counts, data types, duplicates, missing values and target distribution.
-3. Define grade-category boundaries before model fitting; document the rule and class counts.
-4. Split the data into training and test sets, using stratification where appropriate.
-5. Fit all preprocessing steps on training data only.
-6. Compare a baseline with Decision Tree, Random Forest, Logistic Regression, Support Vector Machine and K-Nearest Neighbors where suitable.
-7. Evaluate with macro F1, balanced accuracy, per-class precision/recall, confusion matrix and accuracy. Report actual results only.
-8. Integrate the selected model only after evaluation and testing.
+## Dataset audit
+The Mathematics file contains 395 records and 33 columns, with no missing cells and no exact duplicate rows in the audited copy. G1 ranges from 3 to 19; G3 ranges from 0 to 20. Category counts: At Risk 39; Poor 91; Average 134; Good 91; Excellent 40.
+
+The data come from two Portuguese secondary schools. Results do not establish generalisation to Nigerian schools; local validation would be required before practical deployment.
+
+## Implemented preparation
+- CSV loading and required-column/range checks.
+- G3-to-category mapping.
+- Removal of G2 and G3 from predictors.
+- Reproducible stratified 80/20 train/test split (random state 42).
+- Numeric standardisation and categorical one-hot encoding configured as a transformer, not fitted before the split.
+
+## Remaining objectives
+1. Verify the availability timing of every candidate feature.
+2. Train and compare suitable supervised classifiers.
+3. Evaluate with macro F1, balanced accuracy, per-class precision/recall, confusion matrix and accuracy.
+4. Integrate only an evaluated model into the Flask application.
+5. Implement record management, prediction reports and application tests.
+6. Document privacy, limitations and need for local validation.
 
 ## Research safeguards
 - No fabricated experimental results.
 - No information recorded after the prediction point may be used as a predictor.
-- Do not include direct personal identifiers in model features.
-- Use the dataset in accordance with its CC BY 4.0 licence and provide attribution.
+- No direct personal identifiers in model features.
+- Follow the dataset's CC BY 4.0 licence and provide attribution.
 - Predictions are advisory and must not be the sole basis for disciplinary, admission, promotion or progression decisions.
-- Document dataset provenance, limitations and the need for local validation.
-
-## Remaining decisions
-1. Confirm the performance-category boundaries after the dataset audit.
-2. Confirm the required institutional project format and chapter structure.
-3. Confirm whether a supervisor requires any additional features or evaluation constraints.
