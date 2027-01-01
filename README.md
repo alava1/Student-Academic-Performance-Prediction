@@ -31,7 +31,13 @@ These are study-specific operational categories, not official UCI labels. See `d
 - Matplotlib
 
 ## Project status
-The repository contains the dataset, category definition and a leakage-aware preprocessing pipeline. Model training and evaluation are the next implementation stage. No model performance is claimed yet.
+The preprocessing pipeline, five-model training experiment and separate At Risk-focused cross-validation experiment are implemented and run successfully in GitHub Actions.
+
+- **Primary model:** Random Forest, selected by training-only cross-validation macro-F1 (55.28%).
+- **Primary holdout result:** 48.10% accuracy and 47.97% macro-F1 on 79 records; At Risk recall was 25.00% (2 of 8).
+- **Risk-focused alternative:** Decision Tree, with 52.38% mean At Risk recall and 30.30% mean At Risk precision in training-only cross-validation.
+
+These are exploratory results, not evidence of deployment readiness. The cross-validation and holdout figures use different evaluation procedures and must not be compared as if they were measured on the same data. See `docs/model_training_and_evaluation.md` for methodology, detailed results and limitations.
 
 ## Setup
 1. Create and activate a Python virtual environment.
@@ -48,6 +54,7 @@ The preprocessing command validates the CSV, creates the target labels, performs
 - Report actual metrics from reproducible experiments only.
 - Protect student data and use anonymised records.
 - Treat predictions as decision support, not definitive labels or the sole basis for high-stakes decisions.
+- Obtain authorised Nigerian school data and perform independent local validation before considering real-world use.
 
 ## Dataset attribution
 Cortez, P. (2008). *Student Performance* [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5TG7T. Licensed under CC BY 4.0.

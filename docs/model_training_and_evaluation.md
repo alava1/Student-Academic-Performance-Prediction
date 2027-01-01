@@ -28,6 +28,27 @@ All learned preprocessing remains inside the scikit-learn Pipeline and is
 fitted within each CV training fold. G2 and G3 are excluded as predictors;
 absences is excluded because its timing may extend beyond the prediction point.
 
+## Primary model results
+
+The primary selection rule is the highest training-only cross-validation
+macro-F1. Random Forest was selected with balanced class weights,
+unlimited maximum depth, max_features=0.7 and min_samples_leaf=3.
+
+| Model | CV Macro F1 (mean) | CV Balanced Accuracy (mean) |
+|---|---:|---:|
+| Random Forest | 55.28% | 56.05% |
+| Decision Tree | 53.57% | 54.03% |
+| Support Vector Machine | 50.55% | 50.54% |
+| Logistic Regression | 47.18% | 47.52% |
+| K-Nearest Neighbors | 38.56% | 38.18% |
+
+On the 79-record seed-2027 holdout, the selected Random Forest achieved
+48.10% accuracy, 47.87% balanced accuracy and 47.97% macro-F1. Its At Risk
+recall was 25.00% (2 of 8 actual At Risk records), with 33.33% precision.
+This result shows that At Risk detection remains a weakness despite class
+weighting. The holdout is provisional and must not be treated as external
+validation.
+
 ## Metrics
 Report accuracy, balanced accuracy, macro-F1, per-class precision/recall/F1
 and a confusion matrix. Macro-F1 and balanced accuracy are important because
@@ -53,8 +74,8 @@ Predictions are advisory and must not be used as the sole basis for
 high-stakes educational decisions. Local validation and appropriate
 authorisation are required before any real-world use.
 
-
 ## At Risk-focused experiment
+
 Run the separate training-only experiment with:
 
 ```bash
@@ -70,9 +91,33 @@ highest-recall candidate is still reported but explicitly marked as not
 meeting the constraint. The output is
 `results/risk_sensitive_cv_comparison.csv`.
 
-This is a diagnostic comparison, not a replacement for the primary model
-selection rule and not a new test-set result. Neither previously inspected
-holdout is reused. Because the At Risk class is small, fold-level estimates
-may be unstable. The precision floor is an experimental trade-off, not a
-validated educational policy threshold. A separate, untouched dataset from
-local schools is required for external validation.
+### Results of the At Risk-focused comparison
+
+The Decision Tree configuration ranked first under the risk-focused
+selection rule. It achieved mean At Risk recall of **52.38%** (standard
+deviation 20.48 percentage points) and mean At Risk precision of **30.30%**.
+It met the experiment's 25% precision floor. Its risk-focused mean macro-F1
+was 49.66% and balanced accuracy was 54.40%.
+
+| Model | Mean At Risk Recall | Mean At Risk Precision | Precision floor met? |
+|---|---:|---:|---|
+| Decision Tree | 52.38% | 30.30% | Yes |
+| Random Forest | 39.05% | 28.67% | Yes |
+| Support Vector Machine | 38.57% | 32.83% | Yes |
+| Logistic Regression | 35.71% | 28.78% | Yes |
+| K-Nearest Neighbors | 16.19% | 29.05% | Yes |
+
+The risk-focused Decision Tree is an alternative for further investigation,
+not a replacement for the primary Random Forest. The two experiments use
+different selection objectives and tune separate configurations. The
+Decision Tree's 52.38% recall is a training-only cross-validation estimate;
+it is not a holdout or independent test score and must not be compared as
+though it were directly measured on the Random Forest holdout. Its relatively
+large fold-to-fold standard deviation also signals uncertainty, especially
+because the At Risk class is small.
+
+The risk-focused comparison is diagnostic, not a replacement for the primary
+model selection rule. Neither previously inspected holdout is reused.
+The 25% precision floor is an experimental trade-off, not a validated
+educational policy threshold. A separate, untouched dataset from local
+schools is required for external validation.
