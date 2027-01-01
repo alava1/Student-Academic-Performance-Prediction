@@ -1,18 +1,16 @@
 # Student Academic Performance Prediction System
 
-A Flask-based academic prototype that uses machine learning to estimate secondary-school students' final Mathematics performance from information available after the first examination. It is intended to support timely academic intervention, not to replace teachers' judgement or make high-stakes decisions.
+A Flask-based academic prototype that estimates secondary-school students' final Mathematics performance from information intended to be available after the first examination. It supports educator review; it does not replace teacher judgement or make high-stakes decisions.
 
-## Agreed project scope
-- **Student population:** Secondary-school students.
-- **Subject:** Mathematics.
-- **Prediction point:** After the first-period examination.
-- **Input grade:** G1 (first-period Mathematics grade), together with other eligible student indicators.
-- **Outcome:** G3 (final Mathematics grade), converted into one of five project-defined performance categories.
-- **Excluded grades:** G2 is excluded because it is recorded after the chosen prediction point; G3 is the target and is never a predictor.
-- **Dataset:** UCI Student Performance dataset, Mathematics file (`student-mat.csv`). It contains 395 records from two Portuguese secondary schools and is not representative of Nigerian schools.
+## Scope
+- Population: secondary-school students; subject: Mathematics.
+- Prediction point: after the first-period examination.
+- Input includes G1 (first-period grade) and other provisional student indicators.
+- Target: G3, mapped into five project-defined performance categories.
+- G2 is excluded as a later-period grade; G3 is the target; absences is excluded because its timing may extend beyond the prediction point.
+- Dataset: UCI Student Performance Mathematics file, 395 records from two Portuguese secondary schools. It is not representative of Nigerian schools.
 
 ## Performance categories
-
 | G3 score | Category |
 |---:|---|
 | 0–4 | At Risk |
@@ -21,58 +19,49 @@ A Flask-based academic prototype that uses machine learning to estimate secondar
 | 13–15 | Good |
 | 16–20 | Excellent |
 
-These are study-specific operational categories, not official UCI labels. See `docs/grade_category_scheme.md` for rationale and observed class counts.
+These are project-defined operational bands, not official UCI labels.
 
 ## Technology
-- Python, Flask
-- Scikit-learn, Pandas, NumPy, Joblib
-- SQLite (database groundwork)
-- HTML, CSS, Bootstrap planned for styling; current interface uses responsive HTML/CSS
-- Matplotlib for analysis
+Python, Flask, scikit-learn, Pandas, NumPy, Joblib, SQLite, HTML and responsive CSS. GitHub Actions automates tests and model experiments.
 
-## Current project status
-The Flask prediction interface is implemented. It presents the dataset's eligible input fields, validates submitted values, loads the locally trained scikit-learn pipeline and displays the predicted performance category with supportive guidance.
+## Current implementation
+- Responsive input form with range and category validation.
+- Trained scikit-learn pipeline integration.
+- Prediction category and supportive explanatory text.
+- Session-based CSRF validation on POST requests.
+- Optional SQLite history, requiring explicit opt-in.
+- The database stores only timestamp, predicted category and model label; student inputs and identifiers are not stored.
+- Local history can be cleared.
 
-- **Primary model:** Random Forest, selected by training-only cross-validation macro-F1 (55.28%).
-- **Primary holdout result:** 48.10% accuracy and 47.97% macro-F1 on 79 records; At Risk recall was 25.00% (2 of 8).
-- **Risk-focused alternative:** Decision Tree, with 52.38% mean At Risk recall and 30.30% mean At Risk precision in training-only cross-validation.
+## Model results
+- Primary model: Random Forest, selected by training-only CV macro-F1 (55.28%).
+- Holdout (79 records): 48.10% accuracy, 47.87% balanced accuracy, 47.97% macro-F1; At Risk recall 25.00% (2 of 8).
+- Risk-focused alternative: Decision Tree, 52.38% mean At Risk recall and 30.30% mean precision in training-only CV.
 
-These are exploratory results, not evidence of deployment readiness. Cross-validation and holdout figures use different evaluation procedures and must not be compared as if measured on the same data. See `docs/model_training_and_evaluation.md` for methodology and limitations.
+These are exploratory results, not evidence of deployment readiness. The risk-focused Decision Tree CV result is not a holdout result. The model is not externally validated for Nigerian schools. See docs/model_training_and_evaluation.md.
 
 ## Run locally
-
-1. Clone or download the repository.
+1. Clone the repository and open its root folder.
 2. Create and activate a Python virtual environment.
-3. Install dependencies:
+3. Install dependencies: pip install -r requirements.txt
+4. Train the model: python -m src.train_model
+5. Run automated tests: python -m unittest discover -s tests -v
+6. Start the app: python app.py
+7. Open http://127.0.0.1:5000
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+The model file is generated locally and is not committed to Git. Set MODEL_PATH to use a different model file. Set SECRET_KEY to a strong random value before deployment. Set DATABASE_PATH to choose the SQLite database location.
 
-4. Train the primary model locally (creates the ignored model file):
-
-   ```bash
-   python -m src.train_model
-   ```
-
-5. Start the Flask application:
-
-   ```bash
-   python app.py
-   ```
-
-6. Open `http://127.0.0.1:5000` in your browser.
-
-The model file is not committed to Git. The first training run is therefore required on each new local setup. You can set `MODEL_PATH` to use a model file stored elsewhere.
+## Research report
+A five-chapter working draft is available at docs/final_year_project_report.md. Replace its institutional placeholders and follow the department's prescribed structure and referencing style before submission.
 
 ## Research integrity and limitations
-- Fit preprocessing only on training data, inside each model pipeline.
-- Exclude G2, G3 and absences from predictors to avoid temporal/target leakage.
-- Verify that every other predictor would genuinely be available at the prediction point.
-- The interface validates values against the observed ranges and categories in the source dataset.
-- Do not enter real student-identifiable information into this prototype; records are not saved by the prediction route.
-- Treat predictions as decision support, not definitive labels or the sole basis for high-stakes decisions.
-- The model was trained on historical records from two Portuguese schools, not Nigerian schools. Obtain authorised local data and perform independent Nigerian validation before considering real-world use.
+- Preprocessing is fitted inside training pipelines.
+- G2, G3 and absences are excluded from predictors.
+- Verify that all remaining predictors are genuinely available at prediction time.
+- Do not enter identifiable real student information.
+- Predictions are advisory and must not be the sole basis for high-stakes decisions.
+- The model uses data from two Portuguese schools. Obtain authorised local data and perform independent Nigerian validation before any real-world use.
+- No Nigerian field deployment or formal human-participant usability study has been conducted.
 
 ## Dataset attribution
-Cortez, P. (2008). *Student Performance* [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5TG7T. Licensed under CC BY 4.0.
+Cortez, P. (2008). Student Performance [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5TG7T. CC BY 4.0.

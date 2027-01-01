@@ -24,6 +24,7 @@ class PredictionAppTests(unittest.TestCase):
         self.temp_dir.cleanup()
 
     def form_payload(self):
+        self.client.get("/")
         fields = flask_app.get_form_fields()
         payload = {f["name"]: (str(f["default"]) if f["kind"] == "number" else f["default"]) for f in fields}
         with self.client.session_transaction() as session:
