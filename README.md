@@ -65,3 +65,10 @@ A five-chapter working draft is available at docs/final_year_project_report.md. 
 
 ## Dataset attribution
 Cortez, P. (2008). Student Performance [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5TG7T. CC BY 4.0.
+
+
+## Supporting documentation
+- Five-chapter report draft: docs/final_year_project_report.md
+- System architecture and data flow: docs/system_design.md
+- User guide: docs/user_manual.md
+- Software test plan and acceptance checklist: docs/test_plan.md
