@@ -4,16 +4,20 @@
 Student Academic Performance Prediction System Using Machine Learning
 
 ## Aim
-To design and implement a web-based machine-learning system that predicts secondary-school students' final Mathematics performance after their first-period examination, supporting timely academic intervention.
+To design and implement a web-based machine-learning system that estimates secondary-school students' final Mathematics performance after their first-period examination, supporting timely educator review.
 
-## Agreed scope
-- **Population:** Secondary-school students.
-- **Subject:** Mathematics.
-- **Dataset:** UCI Student Performance Mathematics file (`student-mat.csv`).
-- **Prediction point:** After the first-period examination.
-- **Predictors:** G1 and other indicators that are genuinely available at that point.
-- **Target:** G3 mapped to five project-defined performance categories.
-- **Excluded predictors:** G2 (not yet available at prediction time) and G3 (the target).
+## Completed scope
+- Secondary-school population; Mathematics subject.
+- UCI Student Performance Mathematics dataset, 395 records from two Portuguese schools.
+- Prediction point after the first-period examination.
+- G1 and other provisional student indicators as predictors.
+- G3 mapped to five project-defined categories.
+- G2 and G3 excluded from predictors; absences excluded because its timing may extend beyond the prediction point.
+- Five classifier comparison, primary holdout evaluation and separate At Risk-focused CV experiment.
+- Flask web form, validation, model loading and prediction display.
+- SQLite anonymous prediction-summary history, saved only with explicit opt-in; submitted features and identifiers are not stored.
+- Automated tests and GitHub Actions training/test workflow.
+- Five-chapter working report in docs/final_year_project_report.md.
 
 ## Category scheme
 | G3 score | Category |
@@ -24,31 +28,17 @@ To design and implement a web-based machine-learning system that predicts second
 | 13–15 | Good |
 | 16–20 | Excellent |
 
-These are study-specific operational bands, not official UCI labels. The category rationale and target counts are documented in `docs/grade_category_scheme.md`.
+These are project-defined operational bands, not official UCI labels.
 
-## Dataset audit
-The Mathematics file contains 395 records and 33 columns, with no missing cells and no exact duplicate rows in the audited copy. G1 ranges from 3 to 19; G3 ranges from 0 to 20. Category counts: At Risk 39; Poor 91; Average 134; Good 91; Excellent 40.
+## Evaluation summary
+Random Forest selected by training-only CV macro-F1 (55.28%). Holdout: 48.10% accuracy, 47.87% balanced accuracy, 47.97% macro-F1; At Risk recall 25.00% (2 of 8). A separate risk-focused Decision Tree achieved 52.38% mean At Risk recall and 30.30% mean precision in training-only CV; this is not a holdout result.
 
-The data come from two Portuguese secondary schools. Results do not establish generalisation to Nigerian schools; local validation would be required before practical deployment.
-
-## Implemented preparation
-- CSV loading and required-column/range checks.
-- G3-to-category mapping.
-- Removal of G2 and G3 from predictors.
-- Reproducible stratified 80/20 train/test split (random state 42).
-- Numeric standardisation and categorical one-hot encoding configured as a transformer, not fitted before the split.
-
-## Remaining objectives
-1. Verify the availability timing of every candidate feature.
-2. Train and compare suitable supervised classifiers.
-3. Evaluate with macro F1, balanced accuracy, per-class precision/recall, confusion matrix and accuracy.
-4. Integrate only an evaluated model into the Flask application.
-5. Implement record management, prediction reports and application tests.
-6. Document privacy, limitations and need for local validation.
+## Remaining academic responsibilities
+- Replace report placeholders with supervisor and department information.
+- Confirm the institution's chapter structure, citation style and formatting requirements.
+- Verify availability timing for all questionnaire predictors.
+- Obtain supervisor review of research questions, categories and report.
+- Do not claim Nigerian validation or field usability testing; neither has been conducted.
 
 ## Research safeguards
-- No fabricated experimental results.
-- No information recorded after the prediction point may be used as a predictor.
-- No direct personal identifiers in model features.
-- Follow the dataset's CC BY 4.0 licence and provide attribution.
-- Predictions are advisory and must not be the sole basis for disciplinary, admission, promotion or progression decisions.
+No fabricated experiments or human-participant findings. No direct identifiers in model features or anonymous history table. Follow the UCI CC BY 4.0 licence and cite the source. Predictions are advisory only and must not be the sole basis for high-stakes decisions. Obtain authorisation, ethics approval and informed consent before future use of real student data.

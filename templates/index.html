@@ -1,77 +1,31 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="An academic prototype for early student Mathematics performance support.">
-  <title>Student Academic Performance Prediction</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="An academic prototype for early student Mathematics performance support.">
+<title>Student Academic Performance Prediction</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body>
-  <main class="container">
-    <header class="hero">
-      <p class="eyebrow">ACADEMIC SUPPORT · MACHINE LEARNING PROTOTYPE</p>
-      <h1>Student Academic Performance Prediction</h1>
-      <p class="intro">Explore an estimate of a secondary-school student's final Mathematics performance using information available after the first-period examination.</p>
-      <div class="status">Research prototype · Decision support only</div>
-    </header>
-
-    {% if error %}
-    <section class="notice error" role="alert">
-      <strong>Unable to generate prediction</strong>
-      <p>{{ error }}</p>
-    </section>
-    {% endif %}
-
-    {% if result %}
-    <section class="result-card" aria-live="polite">
-      <p class="eyebrow">MODEL ESTIMATE</p>
-      <h2>{{ result.category }}</h2>
-      <p>{{ result.description }}</p>
-      <p class="result-note">This is a statistical estimate, not a confirmed outcome or a judgement about the student's ability.</p>
-    </section>
-    {% endif %}
-
-    <section class="panel">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">STUDENT INFORMATION</p>
-          <h2>Generate a prediction</h2>
-        </div>
-        <span class="field-count">{{ fields|length }} inputs</span>
-      </div>
-      <p class="section-intro">Complete the fields using information known at the end of the first examination period. The form follows the variables used by the research dataset.</p>
-
-      <form action="{{ url_for('predict') }}" method="post">
-        <div class="form-grid">
-          {% for field in fields %}
-          <div class="form-field">
-            <label for="{{ field.name }}">{{ field.label }}</label>
-            {% if field.kind == "select" %}
-            <select id="{{ field.name }}" name="{{ field.name }}" required>
-              <option value="">Select an option</option>
-              {% for option in field.options %}
-              <option value="{{ option }}" {% if form_data.get(field.name, field.default) == option %}selected{% endif %}>{{ option|replace('_', ' ')|title }}</option>
-              {% endfor %}
-            </select>
-            {% else %}
-            <input id="{{ field.name }}" name="{{ field.name }}" type="number"
-                   min="{{ field.min }}" max="{{ field.max }}" step="1"
-                   value="{{ form_data.get(field.name, field.default) }}" required>
-            {% endif %}
-            {% if field.help %}<small>{{ field.help }}</small>{% endif %}
-          </div>
-          {% endfor %}
-        </div>
-        <button type="submit">Predict academic performance</button>
-      </form>
-    </section>
-
-    <section class="notice">
-      <strong>Important research limitation</strong>
-      <p>The model was trained on historical records from two schools in Portugal, not Nigerian schools. Its predictions are not validated for local use. Do not use them as the sole basis for decisions about students, admissions, discipline, placement or access to support. An educator should review each case and consider the student's full circumstances.</p>
-    </section>
-    <footer>Student Academic Performance Prediction System · Academic project prototype</footer>
-  </main>
-</body>
-</html>
+<body><main class="container">
+<header class="hero"><p class="eyebrow">ACADEMIC SUPPORT · MACHINE LEARNING PROTOTYPE</p>
+<h1>Student Academic Performance Prediction</h1>
+<p class="intro">Explore an estimate of a secondary-school student's final Mathematics performance using information available after the first-period examination.</p>
+<div class="status">Research prototype · Decision support only</div></header>
+{% if error %}<section class="notice error" role="alert"><strong>Unable to generate prediction</strong><p>{{ error }}</p></section>{% endif %}
+{% if result %}<section class="result-card" aria-live="polite"><p class="eyebrow">MODEL ESTIMATE</p><h2>{{ result.category }}</h2><p>{{ result.description }}</p><p class="result-note">This is a statistical estimate, not a confirmed outcome or a judgement about the student's ability.</p></section>{% endif %}
+<section class="panel"><div class="section-heading"><div><p class="eyebrow">STUDENT INFORMATION</p><h2>Generate a prediction</h2></div><span class="field-count">{{ fields|length }} inputs</span></div>
+<p class="section-intro">Complete the fields using information known at the end of the first examination period. The form follows the variables used by the research dataset.</p>
+<form action="{{ url_for('predict') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="form-grid">{% for field in fields %}<div class="form-field"><label for="{{ field.name }}">{{ field.label }}</label>
+{% if field.kind == "select" %}<select id="{{ field.name }}" name="{{ field.name }}" required><option value="">Select an option</option>{% for option in field.options %}<option value="{{ option }}" {% if form_data.get(field.name, field.default) == option %}selected{% endif %}>{{ option|replace('_', ' ')|title }}</option>{% endfor %}</select>
+{% else %}<input id="{{ field.name }}" name="{{ field.name }}" type="number" min="{{ field.min }}" max="{{ field.max }}" step="1" value="{{ form_data.get(field.name, field.default) }}" required>{% endif %}
+{% if field.help %}<small>{{ field.help }}</small>{% endif %}</div>{% endfor %}</div>
+<label class="consent"><input type="checkbox" name="save_history" value="yes"><span>Save an anonymous prediction summary in this device's local history. No student input fields or identifiers will be saved.</span></label>
+<button type="submit">Predict academic performance</button></form></section>
+<section class="panel history"><div class="section-heading"><div><p class="eyebrow">LOCAL RECORDS</p><h2>Anonymous prediction history</h2></div></div>
+<p class="section-intro">Only predictions explicitly selected for saving appear here. This local history contains the category, date and model label, not the student's submitted information.</p>
+{% if history %}<div class="table-wrap"><table><thead><tr><th>Date (UTC)</th><th>Predicted category</th><th>Model label</th></tr></thead><tbody>{% for item in history %}<tr><td>{{ item.created_at }}</td><td>{{ item.predicted_category }}</td><td>{{ item.model_version }}</td></tr>{% endfor %}</tbody></table></div>
+<form class="clear-form" action="{{ url_for('history_clear') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="secondary" type="submit">Clear local history</button></form>
+{% else %}<p class="empty">No saved prediction summaries yet.</p>{% endif %}</section>
+<section class="notice"><strong>Important research limitation</strong><p>The model was trained on historical records from two schools in Portugal, not Nigerian schools. Its predictions are not validated for local use. Do not use them as the sole basis for decisions about students, admissions, discipline, placement or access to support. An educator should review each case and consider the student's full circumstances.</p></section>
+<footer>Student Academic Performance Prediction System · Academic project prototype</footer></main></body></html>

@@ -6,6 +6,10 @@ on:
     paths:
       - "src/**"
       - "tests/**"
+      - "app.py"
+      - "config.py"
+      - "templates/**"
+      - "static/**"
       - "data/raw/student-mat.csv"
       - "requirements.txt"
       - ".github/workflows/model-training.yml"
